@@ -112,6 +112,10 @@ button.danger.arm{background:#c4513f;color:#fff;border-color:#c4513f}
 .sheet img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
 .sheet .note{font-size:.78rem;color:var(--muted);margin:0}
 a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radius:999px;padding:6px 14px;border:1.5px solid var(--stroke);background:var(--stroke);color:var(--on-stroke)}
+.recent{display:flex;flex-direction:column;gap:6px;font-size:.82rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:9px}
+.recent b{color:var(--ink)}
+.recent summary{cursor:pointer;color:var(--stroke);width:max-content}
+#recentList{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;font-variant-numeric:tabular-nums}
 .hint{font-size:.74rem;color:var(--muted);text-align:center}
 </style>
 
@@ -178,6 +182,10 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
     </div>
     <div class="bar"><i id="barfill"></i></div>
     <div class="pace" id="pace" hidden></div>
+    <div class="recent" id="recent" hidden>
+      <div>마지막으로 칠한 때 <b id="lastWhen"></b></div>
+      <details id="recentBox"><summary>최근 칠한 기록 보기</summary><ol id="recentList"></ol></details>
+    </div>
     <div class="tfoot"><button type="button" class="saveImg">사진으로 저장</button></div>
   </div>
   <div class="hint">칸을 누르면 칠해지고, 다시 누르면 지워져요. 꾹 누른 채 끌면 여러 칸을 한 번에 칠할 수 있어요.</div>
@@ -214,10 +222,11 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
     {name:'먹',fill:'#5a6270',stroke:'#2b313b'}
   ];
   let cfg=Object.assign({text:'청년약동',cols:2,fill:THEMES[0].fill,stroke:THEMES[0].stroke,pmode:'none',pstart:'',pend:''},store.get('cj:cfg',{}));
-  let filled=new Set(),total=0,history=[],letters=[];
+  let filled=new Set(),total=0,history=[],letters=[],times={};
   let stat={f:0,complete:false,doneAt:0};
   const key=()=>'cj:fill-outline:'+cfg.text;
-  const lastKey=()=>'cj:last:'+cfg.text; // when this board was last painted (completion date)
+  const lastKey=()=>'cj:last:'+cfg.text;
+  const timesKey=()=>'cj:times:'+cfg.text; // when each cell was painted // when this board was last painted (completion date)
 
   // dates are local calendar days, stored as YYYY-MM-DD
   const pad=n=>String(n).padStart(2,'0');
@@ -333,6 +342,7 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
     });
     total=idx;
     filled=new Set(store.get(key(),[]).filter(i=>i<total));
+    times=store.get(timesKey(),{})||{};
     history=[];
     board.querySelectorAll('rect.c').forEach(r=>{if(filled.has(+r.dataset.i))r.classList.add('f')});
     tally();
@@ -357,8 +367,9 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
     const complete=total>0&&f>=total;
     stat={f,complete,doneAt:complete?(store.get(lastKey(),0)||Date.now()):0};
     renderPeriod();
+    renderRecent();
   }
-  const save=()=>{store.set(key(),[...filled]);store.set(lastKey(),Date.now())};
+  const save=()=>{store.set(key(),[...filled]);store.set(lastKey(),Date.now());store.set(timesKey(),times)};
 
   // ---------- period ----------
   function periodInfo(){
@@ -394,6 +405,44 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
     if(stat.complete)$('doneMeta').textContent=p?p.small:'';
   }
   setInterval(renderPeriod,5*60*1000);
+
+  // ---------- when it was painted ----------
+  function when(t){
+    const d=new Date(t),mins=(Date.now()-t)/60000,ds=dstr(t),today=todayStr();
+    const hm=(d.getHours()<12?'오전 ':'오후 ')+((d.getHours()%12)||12)+':'+pad(d.getMinutes());
+    const gap=dayDiff(ds,today),day=gap===0?'오늘':gap===1?'어제':md(ds);
+    const rel=mins<1?'방금':mins<60?Math.floor(mins)+'분 전':gap===0?Math.floor(mins/60)+'시간 전':'';
+    return {rel,abs:day+' '+hm};
+  }
+  // cells painted within 15 minutes of each other count as one sitting
+  function sessions(max){
+    const arr=[];filled.forEach(i=>{if(i<total&&times[i])arr.push(times[i])});
+    arr.sort((a,b)=>b-a);
+    const out=[];
+    for(const t of arr){
+      const last=out[out.length-1];
+      if(last&&last.start-t<=15*60000){last.k++;last.start=t;continue}
+      if(out.length>=max)break;
+      out.push({k:1,start:t,end:t});
+    }
+    return out;
+  }
+  function renderRecent(){
+    const ss=sessions(10);
+    const lastT=ss.length?ss[0].end:(filled.size?store.get(lastKey(),0):0);
+    $('recent').hidden=!lastT;if(!lastT)return;
+    const w=when(lastT);$('lastWhen').textContent=(w.rel?w.rel+' · ':'')+w.abs;
+    $('recentBox').hidden=!ss.length;
+    const ol=$('recentList');ol.textContent='';
+    ss.forEach(x=>{const li=document.createElement('li'),w2=when(x.end);
+      li.textContent=x.k+'칸('+fmt(x.k*MINS)+') · '+w2.abs+(w2.rel?' ('+w2.rel+')':'');ol.appendChild(li)});
+    document.querySelectorAll('#board rect.c').forEach(r=>{
+      const t=filled.has(+r.dataset.i)&&times[+r.dataset.i];let tt=r.firstChild;
+      if(t){if(!tt){tt=document.createElementNS('http://www.w3.org/2000/svg','title');r.appendChild(tt)}tt.textContent=when(t).abs+' 칠함'}
+      else if(tt)tt.remove();
+    });
+  }
+  setInterval(renderRecent,60*1000);
   let pm='none';
   function setPm(m){
     pm=m;document.querySelectorAll('#pmodes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
@@ -491,27 +540,28 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
   document.addEventListener('keydown',e=>{if(e.key==='Escape')$('shot').hidden=true});
 
   // ---------- painting: click or drag ----------
-  let painting=false,mode=true,stroke=[];
+  let painting=false,mode=true,stroke=[],strokeOld={};
   function setCell(e){
     const i=+e.dataset.i;if(filled.has(i)===mode)return;
-    mode?filled.add(i):filled.delete(i);e.classList.toggle('f',mode);stroke.push(i);
+    if(mode){filled.add(i);times[i]=Date.now()}else{filled.delete(i);if(times[i])strokeOld[i]=times[i];delete times[i]}
+    e.classList.toggle('f',mode);stroke.push(i);
   }
   const board=$('board');
   board.addEventListener('pointerdown',e=>{
     const c=e.target.closest('rect.c');if(!c)return;
-    e.preventDefault();painting=true;mode=!filled.has(+c.dataset.i);stroke=[];setCell(c);tally();
+    e.preventDefault();painting=true;mode=!filled.has(+c.dataset.i);stroke=[];strokeOld={};setCell(c);tally();
   });
   window.addEventListener('pointermove',e=>{
     if(!painting)return;
     const c=document.elementFromPoint(e.clientX,e.clientY);
     if(c&&c.matches&&c.matches('rect.c')){setCell(c);tally()}
   });
-  const end=()=>{if(!painting)return;painting=false;if(stroke.length){history.push({mode,cells:stroke});if(history.length>50)history.shift();save()}};
+  const end=()=>{if(!painting)return;painting=false;if(stroke.length){history.push({mode,cells:stroke,old:strokeOld});if(history.length>50)history.shift();save()}};
   window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
 
   $('undo').onclick=()=>{
     const h=history.pop();if(!h)return;
-    h.cells.forEach(i=>{h.mode?filled.delete(i):filled.add(i)});
+    h.cells.forEach(i=>{if(h.mode){filled.delete(i);delete times[i]}else{filled.add(i);if(h.old&&h.old[i])times[i]=h.old[i]}});
     board.querySelectorAll('rect.c').forEach(r=>r.classList.toggle('f',filled.has(+r.dataset.i)));
     save();tally();
   };
@@ -540,7 +590,7 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
     const b=$('reset');
     if(!armed){b.classList.add('arm');b.textContent='한 번 더 누르면 삭제';armed=setTimeout(()=>{armed=null;b.classList.remove('arm');b.textContent='전부 지우기'},3000);return}
     clearTimeout(armed);armed=null;b.classList.remove('arm');b.textContent='전부 지우기';
-    filled.clear();history=[];save();board.querySelectorAll('rect.c.f').forEach(r=>r.classList.remove('f'));tally();
+    filled.clear();times={};history=[];save();board.querySelectorAll('rect.c.f').forEach(r=>r.classList.remove('f'));tally();
   };
 
   applyColors();

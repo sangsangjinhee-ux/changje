@@ -125,6 +125,12 @@ button.danger.arm{background:#c4513f;color:#fff;border-color:#c4513f}
 .specRow label{flex-direction:row;align-items:center;gap:6px}
 .dot.lg{width:24px;height:24px;border:1px solid var(--line)}
 .settings input[type=password]{font-family:var(--body);font-size:.95rem;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+.recent{display:flex;flex-direction:column;gap:6px;font-size:.82rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:9px}
+.last{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.last b,#recentList b{color:var(--ink)}
+.recent summary{cursor:pointer;color:var(--stroke);width:max-content}
+#recentList{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+#recentList li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .donecard{border-color:var(--fill);border-width:2px}
 .dc-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .err{color:#c4513f;font-size:.82rem;min-height:1em}
@@ -296,6 +302,10 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
       </div>
       <div class="bar" id="bar"></div>
       <div class="pace" id="pace" hidden></div>
+      <div class="recent" id="recent" hidden>
+        <div class="last">마지막으로 칠한 사람 <i class="dot" id="lastDot"></i><b id="lastName"></b><span id="lastWhen"></span></div>
+        <details><summary>최근 칠한 기록 보기</summary><ol id="recentList"></ol></details>
+      </div>
       <div class="tfoot">
         <div class="people" id="people"></div>
         <button type="button" class="saveImg">사진으로 저장</button>
@@ -602,6 +612,10 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
   function paint(){
     document.querySelectorAll('#board rect.c').forEach(r=>{
       const v=filled.get(+r.dataset.i);r.classList.toggle('f',!!v);r.style.fill=v?colorOf(v):'';
+      // hover label on computers: who painted this cell and when
+      let tt=r.firstChild;
+      if(v){if(!tt){tt=document.createElementNS('http://www.w3.org/2000/svg','title');r.appendChild(tt)}tt.textContent=(v.n||'이름 없음')+(v.t?' · '+when(v.t).abs:'')}
+      else if(tt)tt.remove();
     });
     tally();
   }
@@ -641,7 +655,44 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
       s.append(d,b,' '+p.k+'칸 · '+fmt(p.k*MINS));box.appendChild(s);
     });
     renderPeriod();
+    renderRecent();
   }
+  // ----- who painted last -----
+  function when(t){
+    const d=new Date(t),mins=(Date.now()-t)/60000,ds=dstr(t),today=todayStr();
+    const hm=(d.getHours()<12?'오전 ':'오후 ')+((d.getHours()%12)||12)+':'+pad(d.getMinutes());
+    const gap=dayDiff(ds,today),day=gap===0?'오늘':gap===1?'어제':md(ds);
+    const rel=mins<1?'방금':mins<60?Math.floor(mins)+'분 전':gap===0?Math.floor(mins/60)+'시간 전':'';
+    return {rel,abs:day+' '+hm};
+  }
+  // Group cells into painting sessions: same person, painted within 15 minutes of each other
+  function sessions(max){
+    const arr=[];filled.forEach((v,i)=>{if(i<total&&v.t)arr.push(v)});
+    arr.sort((a,b)=>b.t-a.t);
+    const out=[];
+    for(const v of arr){
+      const last=out[out.length-1];
+      if(last&&last.n===v.n&&last.start-v.t<=15*60000){last.k++;last.start=v.t;continue}
+      if(out.length>=max)break;
+      out.push({n:v.n,c:colorOf(v),k:1,start:v.t,end:v.t});
+    }
+    return out;
+  }
+  function renderRecent(){
+    const ss=sessions(10);
+    $('recent').hidden=!ss.length;if(!ss.length)return;
+    const s0=ss[0],w0=when(s0.end);
+    $('lastDot').style.background=s0.c;$('lastName').textContent=s0.n||'이름 없음';
+    $('lastWhen').textContent=(w0.rel?w0.rel+' · ':'')+w0.abs;
+    const ol=$('recentList');ol.textContent='';
+    ss.forEach(x=>{
+      const li=document.createElement('li'),d=document.createElement('i'),b=document.createElement('b'),sp=document.createElement('span');
+      d.className='dot';d.style.background=x.c;b.textContent=x.n||'이름 없음';
+      const w=when(x.end);sp.textContent=x.k+'칸('+fmt(x.k*MINS)+') · '+w.abs+(w.rel?' ('+w.rel+')':'');
+      li.append(d,b,sp);ol.appendChild(li);
+    });
+  }
+  setInterval(renderRecent,60*1000);
   function periodInfo(){
     const today=todayStr(),s=cfg.pstart,e=cfg.pend,m=cfg.pmode;
     if(stat.complete){
