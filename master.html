@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>창제표 마스터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Noto+Sans+KR:wght@700&display=swap">
+<style>
+/* Layout: master console — login card, then a list of channel rows — big outlined letters with a grid laid inside them, a slim tally bar below, settings tucked behind a button */
+:root{
+  --bg:#eef6ef;
+  --paper:#ffffff;
+  --ink:#1f4a3f;
+  --muted:#5f7f74;
+  --line:#c9ddd2;
+  --cell:#fbfefc;
+  --halo:#ffffff;
+  --stroke:#2e7d68;
+  --fill:#3aa588;
+  --fill-hi:color-mix(in srgb,var(--fill) 40%,var(--cell));
+  --on-stroke:#ffffff;
+  --on-fill:#ffffff;
+  --mine:var(--fill);
+  --display:"Black Han Sans","Noto Sans KR",sans-serif;
+  --body:"Gowun Dodum","Noto Sans KR",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13201c;--paper:#1a2b26;--ink:#d8efe6;--muted:#8fb3a6;--line:#35574b;
+  --cell:#1d302a;--halo:#21352f;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#13201c;--paper:#1a2b26;--ink:#d8efe6;--muted:#8fb3a6;--line:#35574b;
+  --cell:#1d302a;--halo:#21352f;color-scheme:dark}
+
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:14px;box-sizing:border-box}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+[hidden]{display:none!important}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.title{font-family:var(--display);font-size:1.15rem;letter-spacing:.02em;margin:0;color:var(--stroke)}
+.title small{font-family:var(--body);font-size:.78rem;color:var(--muted);margin-left:6px;letter-spacing:0}
+.btns{display:flex;gap:6px}
+button{font-family:var(--body);font-size:.82rem;color:var(--ink);background:var(--paper);
+  border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+button:hover{border-color:var(--stroke)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--stroke);outline-offset:2px}
+button.on{background:var(--stroke);color:var(--paper);border-color:var(--stroke)}
+
+.board{display:grid;gap:4px 10px;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));
+  user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.ch{position:relative;min-width:0}
+.ch svg{display:block;width:100%;height:auto;max-width:100%}
+.ch .cnt{position:absolute;right:2%;bottom:2%;font-size:.66rem;color:var(--muted);font-variant-numeric:tabular-nums;background:var(--bg);padding:1px 5px;border-radius:99px}
+.halo{fill:var(--halo)}
+.outline{fill:var(--stroke)}
+.inside{fill:var(--cell)}
+rect.c{fill:transparent;stroke:var(--line);stroke-width:.05;cursor:pointer;transition:fill .12s}
+rect.c.f{fill:var(--fill)}
+rect.c:hover{fill:var(--fill-hi)}
+rect.c.f:hover{fill:var(--fill)}
+rect.s{fill:none;stroke:var(--line);stroke-width:.05;pointer-events:none}
+
+.tally{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;
+  display:flex;flex-direction:column;gap:7px}
+.nums{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.big{font-family:var(--display);font-size:1.5rem}
+.big span{font-size:.95rem;color:var(--muted);font-family:var(--body)}
+.hrs{font-size:.92rem;color:var(--muted)}
+.hrs b{color:var(--ink)}
+.bar{height:8px;background:var(--cell);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--fill);width:0;transition:width .25s}
+
+.settings{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;
+  display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.settings label,.settings .lbl{display:flex;flex-direction:column;gap:5px;font-size:.8rem;color:var(--muted)}
+.settings input[type=text],.settings select{font-family:var(--body);font-size:.95rem;color:var(--ink);background:var(--bg);
+  border:1.5px solid var(--line);border-radius:8px;padding:6px 8px}
+.full{grid-column:1/-1}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid var(--line);
+  background:conic-gradient(var(--a) 0 50%,var(--b) 0 100%)}
+.sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--paper) inset}
+.pickers{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.pickers label{flex-direction:row;align-items:center;gap:6px}
+input[type=color]{width:34px;height:28px;padding:0;border:1.5px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+.settings .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.settings .note{font-size:.75rem;color:var(--muted)}
+button.danger.arm{background:#c4513f;color:#fff;border-color:#c4513f}
+.hint{font-size:.74rem;color:var(--muted);text-align:center}
+
+.btns{flex-wrap:wrap}
+.chan{display:flex;flex-direction:column;gap:4px;min-width:0}
+.titleRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chan h1{font-family:var(--display);font-weight:400;font-size:clamp(1.5rem,5vw,2.1rem);margin:0;color:var(--stroke);line-height:1.15;text-wrap:balance;word-break:keep-all}
+.chan .sub{font-size:.8rem;color:var(--muted)}
+.period{display:inline-flex;align-items:baseline;gap:8px;background:var(--stroke);color:var(--on-stroke);border-radius:12px;padding:6px 12px 7px;line-height:1}
+.period b{font-family:var(--display);font-weight:400;font-size:clamp(1.2rem,4.4vw,1.55rem);letter-spacing:.01em}
+.period span{font-size:.82rem;font-variant-numeric:tabular-nums;opacity:.95}
+.period.done{background:var(--fill);color:var(--on-fill)}
+.me{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.82rem;color:var(--muted)}
+.me b{color:var(--ink)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.linkbtn{background:none;border:0;padding:0;color:var(--stroke);text-decoration:underline;cursor:pointer;font-size:.82rem}
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.card h2{font-family:var(--display);font-size:1.1rem;margin:0;color:var(--stroke);font-weight:400}
+.card p{margin:0;font-size:.85rem;color:var(--muted);line-height:1.55}
+.card label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted)}
+.card input[type=text],.card input[type=password]{font-family:var(--body);font-size:1rem;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pcolors{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pc{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid transparent;background:var(--c)}
+.pc.on{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--paper)}
+.pcolors label{flex-direction:row;align-items:center;gap:6px}
+.pc.more{background:conic-gradient(#e8534a,#f2c230,#8cc84b,#2bb3c0,#5b6fd8,#d36fc6,#e8534a);border:2px solid var(--line)}
+.pc.more.on{border-color:var(--ink)}
+.spectrum{display:flex;flex-direction:column;gap:8px}
+.specWrap{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);touch-action:none}
+#specCv{display:block;width:100%;height:150px;cursor:crosshair}
+.specMark{position:absolute;width:20px;height:20px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45);transform:translate(-50%,-50%);pointer-events:none}
+.specRow{display:flex;align-items:center;gap:10px;font-size:.82rem;color:var(--muted);flex-wrap:wrap}
+.specRow label{flex-direction:row;align-items:center;gap:6px}
+.dot.lg{width:24px;height:24px;border:1px solid var(--line)}
+.settings input[type=password]{font-family:var(--body);font-size:.95rem;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+.recent{display:flex;flex-direction:column;gap:6px;font-size:.82rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:9px}
+.last{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.last b,#recentList b{color:var(--ink)}
+.recent summary{cursor:pointer;color:var(--stroke);width:max-content}
+#recentList{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+#recentList li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.mlist{display:flex;flex-direction:column;gap:6px}
+.mrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85rem;color:var(--ink)}
+.mrow b{min-width:4.5em}
+.mrow .tag{font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:1px 7px}
+.mrow .tag.set{color:var(--stroke);border-color:var(--stroke)}
+.mrow input[type=color],.madd input[type=color]{width:34px;height:28px;padding:0;border:1.5px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+.madd{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.madd input[type=text]{font-family:var(--body);font-size:.9rem;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0;flex:1 1 140px}
+.settings .note.block{display:block}
+.dangerzone{border:1.5px dashed #c4513f;border-radius:10px;padding:10px 12px}
+.dangerzone>b{color:#c4513f}
+.guide{grid-column:1/-1;border-top:1.5px dashed var(--line);padding-top:12px;font-size:.86rem;color:var(--ink);line-height:1.65}
+.guide summary{font-family:var(--display);font-size:1.05rem;color:var(--stroke);cursor:pointer}
+.guide h3{font-size:.92rem;margin:14px 0 4px;color:var(--stroke)}
+.guide ol,.guide ul{margin:0;padding-left:1.25em;display:flex;flex-direction:column;gap:3px}
+.guide p{margin:0 0 4px;color:var(--muted)}
+.assigned{font-size:.82rem;color:var(--ink);background:var(--cell);border:1px solid var(--line);border-radius:8px;padding:6px 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.donecard{border-color:var(--fill);border-width:2px}
+.dc-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.err{color:#c4513f;font-size:.82rem;min-height:1em}
+.card .steps{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:3px;font-size:.84rem;color:var(--muted);line-height:1.55}
+.card .steps b{color:var(--ink)}
+.landing{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.hero h1{font-family:var(--display);font-size:clamp(1.8rem,7vw,2.6rem);margin:0;color:var(--stroke);font-weight:400}
+.hero p{margin:4px 0 0;color:var(--muted);font-size:.9rem}
+.bar{display:flex}
+.bar i{width:0;flex:none;transition:width .25s}
+.pace{font-size:.82rem;color:var(--ink)}
+.tfoot{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.people{display:flex;flex-wrap:wrap;gap:6px;font-size:.78rem;color:var(--muted);min-width:0;flex:1}
+.people .p{display:inline-flex;align-items:center;gap:5px;background:var(--cell);border:1px solid var(--line);border-radius:99px;padding:2px 9px;font-variant-numeric:tabular-nums}
+.people .p b{color:var(--ink)}
+.people .p.mine{border-color:var(--ink)}
+rect.c:not(.f):hover{fill:color-mix(in srgb,var(--mine) 45%,var(--cell))}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.dates{display:flex;gap:10px;flex-wrap:wrap}
+.settings input[type=date]{font-family:var(--body);font-size:.95rem;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:6px 8px}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+  background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:99px;font-size:.82rem;max-width:calc(100% - 32px);z-index:30}
+.banner{background:var(--paper);border:1.5px dashed var(--line);border-radius:10px;padding:8px 12px;font-size:.82rem;color:var(--muted)}
+.overlay{position:fixed;inset:0;background:rgba(10,20,16,.6);display:flex;align-items:center;justify-content:center;z-index:20;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet{background:var(--paper);border-radius:14px;padding:14px;max-width:560px;width:100%;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.sheet .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sheet h2{font-family:var(--display);font-weight:400;font-size:1.1rem;margin:0;color:var(--stroke)}
+.sheet img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);-webkit-touch-callout:default}
+.sheet .note{font-size:.78rem;color:var(--muted);margin:0}
+a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radius:999px;padding:6px 14px;border:1.5px solid var(--stroke);background:var(--stroke);color:var(--on-stroke)}
+
+.mhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.mhead h1{font-family:var(--display);font-weight:400;font-size:clamp(1.6rem,6vw,2.2rem);margin:0;color:var(--stroke)}
+.mhead p{margin:2px 0 0;color:var(--muted);font-size:.86rem}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:6px 12px;font-size:.8rem;color:var(--muted)}
+.stat b{display:block;font-family:var(--display);font-weight:400;font-size:1.3rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools input{font-family:var(--body);font-size:.95rem;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0;flex:1 1 180px}
+.tools select{font-family:var(--body);font-size:.9rem;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:8px;padding:7px 8px}
+.clist{display:flex;flex-direction:column;gap:10px}
+.crow{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.crow .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.crow h2{font-family:var(--display);font-weight:400;font-size:1.25rem;margin:0;color:var(--c,var(--stroke));word-break:keep-all}
+.crow .meta{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.crow .meta b{color:var(--ink)}
+.mini{height:6px;background:var(--cell);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--c,var(--fill))}
+.crow .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.crow a.open{font-size:.82rem;color:var(--stroke);border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;text-decoration:none;background:var(--paper)}
+.confirm{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border:1.5px dashed #c4513f;border-radius:10px;padding:8px 10px;font-size:.8rem;color:var(--muted)}
+.confirm input{font-family:var(--body);font-size:.9rem;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0;flex:1 1 140px}
+.acct{font-size:.76rem;color:var(--muted)}
+.acct code{font-family:ui-monospace,Menlo,monospace;font-size:.74rem;color:var(--ink);background:var(--cell);border:1px solid var(--line);border-radius:5px;padding:1px 5px;word-break:break-all}
+.guide a{color:var(--stroke)}
+.guide code{font-family:ui-monospace,Menlo,monospace;font-size:.8rem;background:var(--cell);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+.resetbox{display:flex;flex-direction:column;gap:6px;border:1.5px dashed var(--stroke);border-radius:10px;padding:8px 10px;font-size:.8rem;color:var(--muted)}
+.resetbox .line{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.resetbox input{font-family:var(--body);font-size:.9rem;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0;flex:1 1 130px}
+.done{font-size:.82rem;color:var(--ink);background:var(--cell);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.empty{background:var(--paper);border:1.5px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--muted);font-size:.88rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <form class="card" id="loginCard" hidden style="max-width:420px">
+    <h2>창제표 마스터</h2>
+    <p>모든 채널을 보고 지울 수 있는 관리 페이지예요. 마스터 비밀번호로 로그인하세요.</p>
+    <input id="mpw" type="password" autocomplete="current-password" placeholder="마스터 비밀번호" required aria-label="마스터 비밀번호">
+    <div class="err" id="loginErr"></div>
+    <div class="row"><button class="on" type="submit" id="loginBtn">로그인</button></div>
+  </form>
+
+  <section id="console" hidden style="display:flex;flex-direction:column;gap:14px">
+    <div class="mhead">
+      <div><h1>창제표 마스터</h1><p>모든 채널을 한눈에 보고, 필요 없는 채널을 지울 수 있어요.</p></div>
+      <div class="tools"><button type="button" id="logout">로그아웃</button></div>
+    </div>
+    <div class="stats">
+      <div class="stat">채널<b id="sCh">0</b></div>
+      <div class="stat">칠한 칸 (전체)<b id="sCells">0</b></div>
+      <div class="stat">참가자 (이름 기준)<b id="sPeople">0</b></div>
+      <div class="stat">최근 7일 활동한 채널<b id="sActive">0</b></div>
+    </div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="채널 이름으로 찾기" aria-label="채널 이름으로 찾기">
+      <select id="sort" aria-label="정렬">
+        <option value="recent">최근 활동 순</option>
+        <option value="progress">진행률 순</option>
+        <option value="name">이름 순</option>
+      </select>
+    </div>
+    <div class="clist" id="clist"></div>
+
+    <details class="guide" open>
+      <summary>마스터 페이지 사용법</summary>
+      <h3>무엇을 볼 수 있나요</h3>
+      <ul>
+        <li>채널마다 지금 쓰는 글자, 진행 칸 수, 참가자 수, 마지막으로 칠한 때가 나와요.</li>
+        <li><b>열기</b>를 누르면 그 채널 화면이 새 탭으로 열려요.</li>
+        <li>목록은 실시간으로 바뀌어요. 누가 칠하면 바로 반영돼요.</li>
+      </ul>
+      <h3>채널 지우기</h3>
+      <ol>
+        <li>지울 채널의 <b>삭제</b>를 눌러요.</li>
+        <li>확인 칸에 채널 이름을 똑같이 적고 <b>영구 삭제</b>를 눌러요.</li>
+        <li>표, 칠한 기록, 참가자 색이 모두 지워지고 되돌릴 수 없어요.</li>
+      </ol>
+      <ul style="margin-top:6px">
+        <li>지운 채널 이름은 처음 화면에서 바로 다시 만들 수 있어요.</li>
+      </ul>
+      <h3>채널 비밀번호 초기화</h3>
+      <ol>
+        <li>채널 관리자가 비밀번호를 잊었을 때 그 채널의 <b>비밀번호 초기화</b>를 눌러요.</li>
+        <li>새 비밀번호를 두 번 적고 <b>초기화</b>를 눌러요.</li>
+        <li>새 비밀번호를 채널 관리자에게 알려주세요. 관리자는 채널의 <b>관리</b> 버튼에서 새 비밀번호로 로그인하고, 원하면 관리 화면에서 다시 바꿀 수 있어요.</li>
+        <li>초기화하면 예전 비밀번호는 바로 안 돼요. 칠한 기록과 설정은 그대로예요.</li>
+      </ol>
+      <h3>비밀번호 규칙</h3>
+      <ul>
+        <li>6자 이상이면 돼요. <b>숫자만</b>(예: 990815), 영어만, 숫자와 영어를 섞어도 모두 괜찮아요. 영어는 대문자와 소문자를 다른 글자로 봐요.</li>
+        <li>한글은 휴대폰 키보드에 따라 다르게 입력될 수 있어서 숫자나 영어를 추천해요.</li>
+      </ul>
+      <h3>안전하게 쓰기</h3>
+      <ul>
+        <li>이 페이지 주소는 다른 사람에게 알려주지 마세요. 주소를 알아도 마스터 비밀번호 없이는 아무것도 볼 수 없어요.</li>
+        <li>마스터 비밀번호를 바꾸려면 Firebase → Authentication → 사용자에서 <code>master@changje.app</code> 계정을 지우고 같은 이메일로 새 비밀번호와 함께 다시 추가해요. 이 계정은 채널과 연결돼 있지 않아서 지워도 기록에는 영향이 없어요.</li>
+        <li>초기화를 하면 Authentication 사용자 목록에 쓰지 않는 예전 계정이 남아요. 그대로 둬도 괜찮고, 정리하고 싶으면 지워도 돼요.</li>
+      </ul>
+    </details>
+  </section>
+
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+(function(){
+  const CFG={
+    apiKey: "AIzaSyCAwX7T_kn7udGnwWa0VLlihY2LBq5G2RY",
+    authDomain: "changje-68964.firebaseapp.com",
+    databaseURL: "https://changje-68964-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "changje-68964",
+    storageBucket: "changje-68964.firebasestorage.app",
+    messagingSenderId: "938480724855",
+    appId: "1:938480724855:web:09100657d77de40ae24f72"
+  };
+  firebase.initializeApp(CFG);
+  const auth=firebase.auth(),fdb=firebase.database();
+  // a second, separate sign-in used only to create a channel's new admin account (keeps the master signed in)
+  let helper=null;
+  const helperAuth=()=>{if(!helper)helper=firebase.initializeApp(CFG,'reset');return helper.auth()};
+  const rand=n=>{const A='abcdefghijkmnopqrstuvwxyz23456789',b=new Uint8Array(n);crypto.getRandomValues(b);return [...b].map(x=>A[x%A.length]).join('')};
+  const MASTER='master@changje.app';
+  const $=id=>document.getElementById(id);
+  const TOTAL=600,MINS=30;
+  let toastT;
+  function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)}
+  const clean=s=>(s||'').replace(/\s+/g,' ').trim();
+  // channel id = 5 hex digits per character of the channel name
+  const nameOf=id=>{try{return (id.match(/.{5}/g)||[]).map(h=>String.fromCodePoint(parseInt(h,16))).join('')}catch(e){return id}};
+  const boardId=t=>[...t].map(c=>c.codePointAt(0).toString(16)).join('-')||'empty';
+  const chanUrl=name=>location.href.replace(/[^/]*([?#].*)?$/,'')+'together.html?c='+encodeURIComponent(name);
+  const pad=n=>String(n).padStart(2,'0');
+  function when(t){
+    if(!t)return '기록 없음';
+    const d=new Date(t),mins=(Date.now()-t)/60000;
+    if(mins<1)return '방금';if(mins<60)return Math.floor(mins)+'분 전';if(mins<1440)return Math.floor(mins/60)+'시간 전';
+    if(mins<1440*30)return Math.floor(mins/1440)+'일 전';
+    return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();
+  }
+  function fmt(min){const h=Math.floor(min/60),m=min%60;return m?(h?h+'시간 ':'')+m+'분':h+'시간'}
+
+  let data={},open=null,openReset=null,lastReset=null,ref=null;
+  function summarize(id,c){
+    const cfg=c.config||{},boards=c.boards||{};
+    const word=[...(cfg.text||'').replace(/\s/g,'')].slice(0,6).join('');
+    const cur=(boards[boardId(word||'청')]||{}).cells||{};
+    let last=0,cells=0;const people=new Set();
+    for(const b in boards){const cs=boards[b].cells||{};for(const i in cs){cells++;const x=cs[i]||{};if(x.t>last)last=x.t;if(x.n)people.add(x.n)}}
+    return {id,name:nameOf(id),word:word||'(설정 없음)',done:Object.keys(cur).length,boards:Object.keys(boards).length,cells,people,last,
+      fill:cfg.fill||'#3aa588',stroke:cfg.stroke||'#2e7d68',hasConfig:!!c.config};
+  }
+  function render(){
+    const q=clean($('q').value);
+    let list=Object.keys(data).map(id=>summarize(id,data[id]||{}));
+    const allPeople=new Set();let cells=0,active=0;
+    list.forEach(x=>{x.people.forEach(n=>allPeople.add(n));cells+=x.cells;if(x.last&&Date.now()-x.last<7*864e5)active++});
+    $('sCh').textContent=list.length;$('sCells').textContent=cells.toLocaleString();$('sPeople').textContent=allPeople.size;$('sActive').textContent=active;
+    if(q)list=list.filter(x=>x.name.includes(q));
+    const s=$('sort').value;
+    list.sort(s==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):s==='progress'?(a,b)=>b.done-a.done||b.last-a.last:(a,b)=>b.last-a.last||a.name.localeCompare(b.name,'ko'));
+    const box=$('clist');
+    if(openReset&&box.querySelector('.resetbox input')&&box.querySelector('.resetbox').contains(document.activeElement))return;
+    // keep an open delete box (and what was typed in it) across live updates
+    const typing=open&&box.querySelector('.confirm input')?box.querySelector('.confirm input').value:'';
+    box.textContent='';
+    if(!list.length){const e=document.createElement('div');e.className='empty';e.textContent=q?'찾는 이름의 채널이 없어요.':'아직 만들어진 채널이 없어요.';box.appendChild(e);return}
+    list.forEach(x=>{
+      const row=document.createElement('div');row.className='crow';row.style.setProperty('--c',x.stroke);
+      const hd=document.createElement('div');hd.className='hd';
+      const h=document.createElement('h2');h.textContent=x.name;
+      const acts=document.createElement('div');acts.className='acts';
+      const a=document.createElement('a');a.className='open';a.href=chanUrl(x.name);a.target='_blank';a.rel='noopener';a.textContent='열기';
+      const del=document.createElement('button');del.type='button';del.className='danger';del.textContent='삭제';
+      del.onclick=()=>{open=open===x.id?null:x.id;openReset=null;render();const i=$('clist').querySelector('.confirm input');if(i)i.focus()};
+      const rs=document.createElement('button');rs.type='button';rs.textContent='비밀번호 초기화';
+      rs.onclick=()=>{openReset=openReset===x.id?null:x.id;open=null;render();const i=$('clist').querySelector('.resetbox input');if(i)i.focus()};
+      acts.append(a,rs,del);hd.append(h,acts);
+      const meta=document.createElement('div');meta.className='meta';
+      const m=(label,val)=>{const sp=document.createElement('span');const b=document.createElement('b');b.textContent=val;sp.append(label+' ',b);meta.appendChild(sp)};
+      m('글자',x.word);m('진행',x.done+' / '+TOTAL+'칸');m('참가자',x.people.size+'명');m('마지막으로 칠한 때',when(x.last));
+      if(x.boards>1)m('표',x.boards+'개');
+      const mini=document.createElement('div');mini.className='mini';const fi=document.createElement('i');fi.style.width=Math.min(100,x.done/TOTAL*100)+'%';fi.style.background=x.fill;mini.appendChild(fi);
+      row.append(hd,meta,mini);
+      if(!x.hasConfig){const w=document.createElement('div');w.className='acct';w.textContent='설정이 없는 채널이에요. 만들다 멈췄거나 일부만 지워진 채널일 수 있어요.';row.appendChild(w)}
+      if(lastReset&&lastReset.id===x.id){const d=document.createElement('div');d.className='done';d.textContent=lastReset.msg;row.appendChild(d)}
+      if(openReset===x.id){
+        const rb=document.createElement('div');rb.className='resetbox';
+        const t=document.createElement('span');t.textContent='"'+x.name+'" 채널의 새 관리자 비밀번호를 정해요. 6자 이상이면 숫자만 써도 돼요.';
+        const line=document.createElement('div');line.className='line';
+        const p1=document.createElement('input');p1.type='password';p1.autocomplete='new-password';p1.placeholder='새 비밀번호';p1.setAttribute('aria-label','새 비밀번호');
+        const p2=document.createElement('input');p2.type='password';p2.autocomplete='new-password';p2.placeholder='한 번 더';p2.setAttribute('aria-label','새 비밀번호 확인');
+        const go=document.createElement('button');go.type='button';go.className='on';go.textContent='초기화';
+        const cancel=document.createElement('button');cancel.type='button';cancel.textContent='취소';cancel.onclick=()=>{openReset=null;render()};
+        go.onclick=()=>resetPassword(x,p1.value,p2.value,go);
+        line.append(p1,p2,go,cancel);rb.append(t,line);row.appendChild(rb);
+      }
+      if(open===x.id){
+        const cf=document.createElement('div');cf.className='confirm';
+        const lab=document.createElement('span');lab.textContent='지우려면 채널 이름 "'+x.name+'"을 똑같이 적어주세요.';
+        const inp=document.createElement('input');inp.type='text';inp.autocomplete='off';inp.placeholder=x.name;inp.value=typing;inp.setAttribute('aria-label','삭제 확인용 채널 이름');
+        const go=document.createElement('button');go.type='button';go.className='danger';go.textContent='영구 삭제';
+        const cancel=document.createElement('button');cancel.type='button';cancel.textContent='취소';cancel.onclick=()=>{open=null;render()};
+        go.onclick=()=>removeChannel(x,inp.value);
+        inp.onkeydown=e=>{if(e.key==='Enter')removeChannel(x,inp.value)};
+        cf.append(lab,inp,go,cancel);row.appendChild(cf);
+      }
+      box.appendChild(row);
+    });
+  }
+  async function removeChannel(x,typed){
+    if(clean(typed)!==x.name){toast('채널 이름이 맞지 않아요. 똑같이 적어주세요.');return}
+    try{
+      await fdb.ref('channels/'+x.id).remove();
+      open=null;
+      toast('"'+x.name+'" 채널을 지웠어요. 같은 이름으로 다시 만들 수 있어요.');
+    }catch(e){toast('지우지 못했어요. Firebase 규칙을 새 버전으로 바꿨는지 확인해 주세요.')}
+  }
+  async function resetPassword(x,a,b,btn){
+    if(a.length<6){toast('비밀번호는 6자 이상이어야 해요.');return}
+    if(a!==b){toast('두 비밀번호가 서로 달라요.');return}
+    btn.disabled=true;
+    try{
+      const email=x.id+'.'+rand(8)+'@changje.app';
+      const h=helperAuth();
+      await h.createUserWithEmailAndPassword(email,a);
+      await h.signOut();
+      await fdb.ref('channels/'+x.id+'/admin').set({email});
+      openReset=null;lastReset={id:x.id,msg:'"'+x.name+'" 채널 비밀번호를 초기화했어요. 새 비밀번호를 채널 관리자에게 알려주세요. 예전 비밀번호는 이제 안 돼요.'};
+      toast('비밀번호를 초기화했어요.');render();
+    }catch(e){
+      const c=e&&e.code||'';
+      toast(c.includes('weak-password')?'비밀번호가 너무 단순해요. 6자 이상으로 해주세요.':c.includes('too-many-requests')?'시도가 너무 많아요. 잠시 후 다시 해주세요.':'초기화하지 못했어요. Firebase 규칙을 새 버전으로 바꿨는지 확인해 주세요.');
+      btn.disabled=false;
+    }
+  }
+  function showAccount(x){
+    const box=$('clist');
+    const n=document.createElement('div');n.className='empty';n.style.textAlign='left';
+    const email=x.id+'@changje.app';
+    n.append('"'+x.name+'" 채널을 지웠어요. 같은 이름으로 다시 만들려면 Firebase → Authentication → 사용자에서 이 계정을 지워주세요: ');
+    const c=document.createElement('code');c.textContent=email;c.className='acct';
+    const cp=document.createElement('button');cp.type='button';cp.textContent='계정 주소 복사';cp.style.marginLeft='6px';
+    cp.onclick=()=>{if(navigator.clipboard)navigator.clipboard.writeText(email).then(()=>toast('복사했어요.'),()=>toast('주소를 길게 눌러 복사해 주세요.'))};
+    n.append(c,cp);box.prepend(n);
+  }
+  $('q').oninput=render;$('sort').onchange=render;
+
+  // ----- sign in -----
+  auth.onAuthStateChanged(u=>{
+    const ok=!!(u&&u.email===MASTER);
+    $('loginCard').hidden=ok;$('console').hidden=!ok;
+    if(ref){ref.off();ref=null}
+    if(ok){
+      ref=fdb.ref('channels');
+      ref.on('value',snap=>{data=snap.val()||{};render()},()=>{toast('채널 목록을 불러오지 못했어요. Firebase 규칙을 새 버전으로 바꿨는지 확인해 주세요.')});
+    }
+  });
+  $('loginCard').onsubmit=async e=>{
+    e.preventDefault();$('loginErr').textContent='';$('loginBtn').disabled=true;
+    try{await auth.signInWithEmailAndPassword(MASTER,$('mpw').value);$('mpw').value=''}
+    catch(err){const c=err&&err.code||'';
+      $('loginErr').textContent=c.includes('too-many-requests')?'시도가 너무 많아요. 잠시 후 다시 해주세요.'
+        :c.includes('user-not-found')||c.includes('invalid-credential')||c.includes('wrong-password')?'비밀번호가 맞지 않거나, 아직 마스터 계정이 없어요.':'로그인하지 못했어요. 다시 해주세요.'}
+    finally{$('loginBtn').disabled=false}
+  };
+  $('logout').onclick=()=>auth.signOut();
+  setInterval(()=>{if(!$('console').hidden&&!open)render()},60000);
+})();
+</script>
+</body>
+</html>
