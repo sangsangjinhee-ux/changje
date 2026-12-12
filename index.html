@@ -116,6 +116,15 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
 .recent b{color:var(--ink)}
 .recent summary{cursor:pointer;color:var(--stroke);width:max-content}
 #recentList{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;font-variant-numeric:tabular-nums}
+.sync{background:var(--paper);border:2px solid var(--stroke);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:.85rem;color:var(--muted);line-height:1.55}
+.sync h2{font-family:var(--display);font-weight:400;font-size:1.05rem;margin:0;color:var(--stroke)}
+.sync p{margin:0}
+.sync ol{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:2px}
+.urlrow{display:flex;gap:6px;align-items:center;min-width:0}
+.urlrow input{flex:1;min-width:0;font-family:ui-monospace,Menlo,monospace;font-size:.78rem;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:7px 8px}
+.live{display:inline-flex;align-items:center;gap:5px;font-size:.74rem;color:var(--muted)}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.live.on i{background:var(--fill)}
 .hint{font-size:.74rem;color:var(--muted);text-align:center}
 </style>
 
@@ -125,9 +134,22 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
   <div class="top">
     <div class="titleRow"><h1 class="title" id="ttl">청년약동<small>백만편 창제표 · 300시간</small></h1><span class="period" id="period" hidden><b id="pBig"></b><span id="pSmall"></span></span></div>
     <div class="btns">
+      <span class="live" id="live"><i></i><span id="liveTxt">연결 중</span></span>
       <button id="undo" type="button" title="마지막으로 칠한 칸 되돌리기">되돌리기</button>
       <button id="gear" type="button" aria-expanded="false">설정</button>
     </div>
+  </div>
+
+  <div class="sync" id="syncBox" hidden>
+    <h2>다른 기기에서도 같은 표가 보이게 하기</h2>
+    <p>지금 기록은 안전하게 저장됐어요. 노션의 임베드 주소를 아래 <b>내 창제표 주소</b>로 한 번만 바꾸면, 맥북·휴대폰·아이패드 어디서 열어도 같은 표가 보여요.</p>
+    <div class="urlrow"><input id="myUrl" readonly aria-label="내 창제표 주소"><button type="button" class="copyUrl">복사</button></div>
+    <ol>
+      <li>위 주소를 복사해요.</li>
+      <li>노션에서 이 위젯 블록의 <b>⋯</b> 메뉴 → <b>링크 바꾸기</b>(Replace)를 눌러 붙여넣어요.</li>
+      <li>바뀐 위젯에서는 이 안내가 사라져요.</li>
+    </ol>
+    <p>이 주소를 아는 사람은 내 표를 보고 칠할 수 있어요. 다른 사람에게는 보내지 마세요.</p>
   </div>
 
   <div class="settings" id="settings" hidden>
@@ -161,10 +183,13 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
         <label><input type="color" id="cStroke"> 테두리 색</label>
       </div>
     </div>
+    <div class="lbl full">내 창제표 주소 (노션 임베드에 넣는 주소)
+      <div class="urlrow"><input id="myUrl2" readonly aria-label="내 창제표 주소"><button type="button" class="copyUrl">복사</button></div>
+    </div>
     <div class="row full">
       <button id="apply" type="button" class="on">글자·기간 적용</button>
       <button id="reset" type="button" class="danger">전부 지우기</button>
-      <span class="note">어떤 글자든 항상 600칸(300시간)으로 맞춰져요. 글자를 바꿨다가 다시 돌아오면 그 글자의 기록이 이어져요. 색은 바로 바뀌고 기록에는 영향이 없어요.</span>
+      <span class="note">어떤 글자든 항상 600칸(300시간)으로 맞춰져요. 글자를 바꿨다가 다시 돌아오면 그 글자의 기록이 이어져요. 설정과 기록은 모든 기기에 함께 저장돼요.</span>
     </div>
   </div>
 
@@ -203,8 +228,20 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
   <div class="toast" id="toast" hidden></div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 (function(){
+  firebase.initializeApp({
+    apiKey: "AIzaSyCAwX7T_kn7udGnwWa0VLlihY2LBq5G2RY",
+    authDomain: "changje-68964.firebaseapp.com",
+    databaseURL: "https://changje-68964-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "changje-68964",
+    storageBucket: "changje-68964.firebasestorage.app",
+    messagingSenderId: "938480724855",
+    appId: "1:938480724855:web:09100657d77de40ae24f72"
+  });
+  const fdb=firebase.database();
   const $=id=>document.getElementById(id);
   const store={
     get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
@@ -224,9 +261,27 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
   let cfg=Object.assign({text:'청년약동',cols:2,fill:THEMES[0].fill,stroke:THEMES[0].stroke,pmode:'none',pstart:'',pend:''},store.get('cj:cfg',{}));
   let filled=new Set(),total=0,history=[],letters=[],times={};
   let stat={f:0,complete:false,doneAt:0};
+  // old, this-device-only storage (moved to the shared store once)
   const key=()=>'cj:fill-outline:'+cfg.text;
   const lastKey=()=>'cj:last:'+cfg.text;
-  const timesKey=()=>'cj:times:'+cfg.text; // when each cell was painted // when this board was last painted (completion date)
+  const timesKey=()=>'cj:times:'+cfg.text;
+
+  // ---------- my personal code: the same code on every device = the same board ----------
+  const CODE_RE=/^[A-Za-z0-9]{20,40}$/;
+  const urlK=new URLSearchParams(location.search).get('k')||'';
+  let K=CODE_RE.test(urlK)?urlK:'';
+  const inUrl=!!K;
+  if(!K){
+    K=store.get('cj:k','');
+    if(!CODE_RE.test(K)){
+      const A='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',b=new Uint8Array(24);
+      crypto.getRandomValues(b);K=[...b].map(x=>A[x%A.length]).join('');
+    }
+    store.set('cj:k',K);
+  }
+  const MYURL=location.origin+location.pathname+'?k='+K;
+  const root=fdb.ref('personal/'+K);
+  const boardId=t=>[...t].map(c=>c.codePointAt(0).toString(16)).join('-')||'empty';
 
   // dates are local calendar days, stored as YYYY-MM-DD
   const pad=n=>String(n).padStart(2,'0');
@@ -253,11 +308,11 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
     const b=document.createElement('button');b.type='button';b.className='sw';
     b.style.setProperty('--a',t.fill);b.style.setProperty('--b',t.stroke);
     b.dataset.f=t.fill;b.dataset.s=t.stroke;b.title=t.name;b.setAttribute('aria-label',t.name);
-    b.onclick=()=>{cfg.fill=t.fill;cfg.stroke=t.stroke;store.set('cj:cfg',cfg);applyColors()};
+    b.onclick=()=>{cfg.fill=t.fill;cfg.stroke=t.stroke;saveCfg();applyColors()};
     $('swatches').appendChild(b);
   });
-  $('cFill').oninput=e=>{cfg.fill=e.target.value;store.set('cj:cfg',cfg);applyColors()};
-  $('cStroke').oninput=e=>{cfg.stroke=e.target.value;store.set('cj:cfg',cfg);applyColors()};
+  $('cFill').oninput=e=>{cfg.fill=e.target.value;saveCfg();applyColors()};
+  $('cStroke').oninput=e=>{cfg.stroke=e.target.value;saveCfg();applyColors()};
 
   // ---------- letter shapes ----------
   // The letter is drawn as one smooth, rounded shape (glyph + even stroke of w cells).
@@ -341,10 +396,12 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
       box.append(svg,cnt);board.appendChild(box);
     });
     total=idx;
-    filled=new Set(store.get(key(),[]).filter(i=>i<total));
-    times=store.get(timesKey(),{})||{};
     history=[];
-    board.querySelectorAll('rect.c').forEach(r=>{if(filled.has(+r.dataset.i))r.classList.add('f')});
+    watchBoard();
+    paint();
+  }
+  function paint(){
+    document.querySelectorAll('#board rect.c').forEach(r=>r.classList.toggle('f',filled.has(+r.dataset.i)));
     tally();
   }
 
@@ -365,11 +422,63 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
       s.textContent=k+'/'+l;
     });
     const complete=total>0&&f>=total;
-    stat={f,complete,doneAt:complete?(store.get(lastKey(),0)||Date.now()):0};
+    let last=0;filled.forEach(i=>{if(times[i]>last)last=times[i]});
+    stat={f,complete,doneAt:complete?(last||Date.now()):0};
     renderPeriod();
     renderRecent();
   }
-  const save=()=>{store.set(key(),[...filled]);store.set(lastKey(),Date.now());store.set(timesKey(),times)};
+
+  // ---------- shared store ----------
+  const cleanCfg=c=>({text:String(c.text||'청년약동').slice(0,6),cols:+c.cols||2,fill:c.fill,stroke:c.stroke,
+    pmode:c.pmode||'none',pstart:c.pstart||'',pend:c.pend||''});
+  let cfgT;
+  function saveCfg(){
+    store.set('cj:cfg',cfg);
+    clearTimeout(cfgT);cfgT=setTimeout(()=>root.child('config').set(cleanCfg(cfg)).catch(()=>toast('설정을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.')),350);
+  }
+  let cellsRef=null,curBoard='',lastSnap=null;
+  function applySnap(v){
+    filled=new Set();times={};
+    for(const k in (v||{})){const i=+k;if(Number.isInteger(i)&&i<total){filled.add(i);times[i]=+v[k]||0}}
+    paint();
+  }
+  function watchBoard(){
+    const b=boardId([...cfg.text.replace(/\s/g,'')].slice(0,6).join('')||'청');
+    if(b===curBoard&&cellsRef){applySnap(lastSnap);return}
+    if(cellsRef)cellsRef.off();
+    curBoard=b;filled=new Set();times={};lastSnap=null;
+    cellsRef=root.child('boards/'+b+'/cells');
+    cellsRef.on('value',snap=>{
+      const v=snap.val();
+      const migKey='cj:mig:'+K+':'+b;
+      if(v)store.set(migKey,1);
+      else if(!store.get(migKey,0)){
+        // first time on this device: move this device's old records into the shared store
+        store.set(migKey,1);
+        const old=store.get(key(),[]),ot=store.get(timesKey(),{})||{},fallback=store.get(lastKey(),0)||0;
+        if(old.length){
+          const up={};old.forEach(i=>{if(Number.isInteger(i)&&i>=0&&i<600)up[i]=+ot[i]||fallback});
+          cellsRef.update(up).catch(()=>toast('예전 기록을 옮기지 못했어요. 새로고침해 주세요.'));
+          return;
+        }
+      }
+      lastSnap=v;
+      if(!painting)applySnap(v);
+    },()=>live(false,'불러오지 못함'));
+  }
+  function writeCell(i,t){
+    const ref=root.child('boards/'+curBoard+'/cells/'+i);
+    (t?ref.set(t===true?firebase.database.ServerValue.TIMESTAMP:t):ref.remove())
+      .catch(()=>toast('저장하지 못한 칸이 있어요. 인터넷 연결을 확인해 주세요.'));
+  }
+  function live(on,txt){$('live').classList.toggle('on',on);$('liveTxt').textContent=txt}
+  fdb.ref('.info/connected').on('value',s=>live(!!s.val(),s.val()?'동기화됨':'연결 끊김'));
+  // a hidden tab lets go of its connection after a minute (the free plan allows 100 at once)
+  let hideT;
+  document.addEventListener('visibilitychange',()=>{
+    clearTimeout(hideT);
+    if(document.hidden)hideT=setTimeout(()=>fdb.goOffline(),60000);else fdb.goOnline();
+  });
 
   // ---------- period ----------
   function periodInfo(){
@@ -429,7 +538,7 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
   }
   function renderRecent(){
     const ss=sessions(10);
-    const lastT=ss.length?ss[0].end:(filled.size?store.get(lastKey(),0):0);
+    const lastT=ss.length?ss[0].end:0;
     $('recent').hidden=!lastT;if(!lastT)return;
     const w=when(lastT);$('lastWhen').textContent=(w.rel?w.rel+' · ':'')+w.abs;
     $('recentBox').hidden=!ss.length;
@@ -543,7 +652,7 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
   let painting=false,mode=true,stroke=[],strokeOld={};
   function setCell(e){
     const i=+e.dataset.i;if(filled.has(i)===mode)return;
-    if(mode){filled.add(i);times[i]=Date.now()}else{filled.delete(i);if(times[i])strokeOld[i]=times[i];delete times[i]}
+    if(mode){filled.add(i);times[i]=Date.now();writeCell(i,true)}else{filled.delete(i);if(times[i])strokeOld[i]=times[i];delete times[i];writeCell(i,0)}
     e.classList.toggle('f',mode);stroke.push(i);
   }
   const board=$('board');
@@ -556,14 +665,13 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
     const c=document.elementFromPoint(e.clientX,e.clientY);
     if(c&&c.matches&&c.matches('rect.c')){setCell(c);tally()}
   });
-  const end=()=>{if(!painting)return;painting=false;if(stroke.length){history.push({mode,cells:stroke,old:strokeOld});if(history.length>50)history.shift();save()}};
+  const end=()=>{if(!painting)return;painting=false;if(stroke.length){history.push({board:curBoard,mode,cells:stroke,old:strokeOld});if(history.length>50)history.shift()}if(lastSnap!==null)applySnap(lastSnap)};
   window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
 
   $('undo').onclick=()=>{
-    const h=history.pop();if(!h)return;
-    h.cells.forEach(i=>{if(h.mode){filled.delete(i);delete times[i]}else{filled.add(i);if(h.old&&h.old[i])times[i]=h.old[i]}});
-    board.querySelectorAll('rect.c').forEach(r=>r.classList.toggle('f',filled.has(+r.dataset.i)));
-    save();tally();
+    const h=history.pop();if(!h||h.board!==curBoard)return;
+    h.cells.forEach(i=>{if(h.mode){filled.delete(i);delete times[i];writeCell(i,0)}else{filled.add(i);times[i]=(h.old&&h.old[i])||Date.now();writeCell(i,times[i])}});
+    paint();
   };
 
   // ---------- settings ----------
@@ -583,18 +691,35 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
     if(pm==='fixed'&&(!validD(end)||end<start)){toast('끝날짜는 시작일과 같거나 그 뒤여야 해요.');return}
     cfg.text=$('txt').value.trim()||'청년약동';cfg.cols=+$('cols').value;
     cfg.pmode=pm;cfg.pstart=pm==='none'?'':start;cfg.pend=pm==='fixed'?end:'';
-    store.set('cj:cfg',cfg);withFont(build);toast('적용했어요.');
+    saveCfg();withFont(build);toast('적용했어요.');
   };
   let armed=null;
   $('reset').onclick=()=>{
     const b=$('reset');
     if(!armed){b.classList.add('arm');b.textContent='한 번 더 누르면 삭제';armed=setTimeout(()=>{armed=null;b.classList.remove('arm');b.textContent='전부 지우기'},3000);return}
     clearTimeout(armed);armed=null;b.classList.remove('arm');b.textContent='전부 지우기';
-    filled.clear();times={};history=[];save();board.querySelectorAll('rect.c.f').forEach(r=>r.classList.remove('f'));tally();
+    filled.clear();times={};history=[];
+    root.child('boards/'+curBoard).remove().catch(()=>toast('지우지 못했어요. 인터넷 연결을 확인해 주세요.'));paint();
   };
 
+  // ---------- start ----------
+  $('myUrl').value=$('myUrl2').value=MYURL;
+  $('syncBox').hidden=inUrl;
+  document.querySelectorAll('.copyUrl').forEach(b=>b.onclick=()=>{
+    const ok=()=>toast('내 창제표 주소를 복사했어요.');
+    const fallback=()=>{const i=b.previousElementSibling;i.focus();i.select();toast('주소를 길게 눌러(또는 Ctrl+C로) 복사해 주세요.')};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(MYURL).then(ok,fallback);else fallback();
+  });
+  document.querySelectorAll('.urlrow input').forEach(i=>i.onfocus=()=>i.select());
   applyColors();
   withFont(build);
+  root.child('config').on('value',snap=>{
+    const d=snap.val();
+    if(!d){root.child('config').set(cleanCfg(cfg)).catch(()=>{});return}   // first visit: keep this device's settings
+    const before=cfg.text+'|'+cfg.cols;
+    cfg=Object.assign({},cfg,d);store.set('cj:cfg',cfg);applyColors();
+    if(cfg.text+'|'+cfg.cols!==before)withFont(build);else renderPeriod();
+  },()=>live(false,'불러오지 못함'));
 })();
 </script>
 
