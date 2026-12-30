@@ -126,6 +126,16 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
 .live i{width:7px;height:7px;border-radius:50%;background:var(--muted)}
 .live.on i{background:var(--fill)}
 .hint{font-size:.74rem;color:var(--muted);text-align:center}
+.quick{background:var(--paper);border:2px solid var(--stroke);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.quick .qhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.quick .qhead b{font-family:var(--display);font-weight:400;font-size:1.1rem;color:var(--stroke)}
+.quick .qhead span{font-size:.8rem;color:var(--muted)}
+.quick .qbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.quick .qbtns button{font-family:var(--display);font-weight:400;font-size:1.15rem;padding:12px 6px;border-radius:12px;border:2px solid var(--stroke);background:var(--cell);color:var(--stroke);font-variant-numeric:tabular-nums;word-break:keep-all;line-height:1.2;transition:background .12s,color .12s,transform .08s}
+.quick .qbtns button:hover{background:var(--fill);color:var(--on-fill);border-color:var(--fill)}
+.quick .qbtns button:active{transform:scale(.97)}
+rect.c,rect.c:hover{cursor:default}
+rect.c:not(.f):hover{fill:transparent}
 </style>
 
 </head>
@@ -198,6 +208,16 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
     <button type="button" class="saveImg on">사진으로 저장</button>
   </div>
 
+  <div class="quick" role="group" aria-labelledby="qtitle">
+    <div class="qhead"><b id="qtitle">창제한 만큼 눌러서 칠하기</b><span>한 칸 = 30분</span></div>
+    <div class="qbtns">
+      <button type="button" data-n="1">30분</button>
+      <button type="button" data-n="2">1시간</button>
+      <button type="button" data-n="3">1시간 30분</button>
+      <button type="button" data-n="4">2시간</button>
+      <button type="button" data-n="6">3시간</button>
+    </div>
+  </div>
   <div class="board" id="board" aria-label="창제표"></div>
 
   <div class="tally">
@@ -213,7 +233,7 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
     </div>
     <div class="tfoot"><button type="button" class="saveImg">사진으로 저장</button></div>
   </div>
-  <div class="hint">칸을 누르면 칠해지고, 다시 누르면 지워져요. 꾹 누른 채 끌면 여러 칸을 한 번에 칠할 수 있어요.</div>
+  <div class="hint">위의 시간 버튼을 누르면 앞에서부터 차례로 칠해져요. 잘못 눌렀으면 되돌리기를 누르세요.</div>
   <div class="overlay" id="shot" hidden>
     <div class="sheet" role="dialog" aria-label="사진 미리보기">
       <div class="hd"><h2>사진 미리보기</h2><button type="button" id="shotClose">닫기</button></div>
@@ -656,17 +676,16 @@ a.btn{font-family:var(--body);font-size:.82rem;text-decoration:none;border-radiu
     e.classList.toggle('f',mode);stroke.push(i);
   }
   const board=$('board');
-  board.addEventListener('pointerdown',e=>{
-    const c=e.target.closest('rect.c');if(!c)return;
-    e.preventDefault();painting=true;mode=!filled.has(+c.dataset.i);stroke=[];strokeOld={};setCell(c);tally();
+  // quick fill: paint the next empty cells in order (letter by letter, top to bottom); one undo step
+  document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{
+    const want=+b.dataset.n,picked=[];
+    for(const r of document.querySelectorAll('#board rect.c')){if(picked.length>=want)break;if(!filled.has(+r.dataset.i))picked.push(r)}
+    if(!picked.length){toast('이미 600칸을 모두 채웠어요.');return}
+    mode=true;stroke=[];strokeOld={};picked.forEach(setCell);
+    history.push({board:curBoard,mode:true,cells:stroke,old:strokeOld});if(history.length>50)history.shift();
+    paint();
+    toast(fmt(picked.length*MINS)+'('+picked.length+'칸)을 칠했어요.'+(picked.length<want?' 남은 칸을 모두 채웠어요.':' 되돌리기로 취소할 수 있어요.'));
   });
-  window.addEventListener('pointermove',e=>{
-    if(!painting)return;
-    const c=document.elementFromPoint(e.clientX,e.clientY);
-    if(c&&c.matches&&c.matches('rect.c')){setCell(c);tally()}
-  });
-  const end=()=>{if(!painting)return;painting=false;if(stroke.length){history.push({board:curBoard,mode,cells:stroke,old:strokeOld});if(history.length>50)history.shift()}if(lastSnap!==null)applySnap(lastSnap)};
-  window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
 
   $('undo').onclick=()=>{
     const h=history.pop();if(!h||h.board!==curBoard)return;
